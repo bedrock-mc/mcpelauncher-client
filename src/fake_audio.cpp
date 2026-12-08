@@ -90,6 +90,18 @@ void FakeAudio::initHybrisHooks(std::unordered_map<std::string, void *> &syms) {
     
         return SDL_AudioDevicePaused(devid) ? AAUDIO_STREAM_STATE_PAUSED : AAUDIO_STREAM_STATE_STARTED;
     };
+    static auto getState = (aaudio_stream_state_t (*)(FakeAudioStream *))syms["AAudioStream_getState"];
+    syms["AAudioStream_waitForStateChange"] = (void *)+[](FakeAudioStream *_Nonnull stream, aaudio_stream_state_t input, aaudio_stream_state_t *_Nullable next, int64_t timeout) -> aaudio_result_t {
+        auto state = getState(stream);
+        if(next)
+            *next = state;
+        return state == input ? AAUDIO_ERROR_TIMEOUT : AAUDIO_OK;
+    };
+    syms["AAudioStreamBuilder_setDeviceId"] = (void *)+[](AAudioStreamBuilder *_Nonnull, int32_t) {};
+    syms["AAudioStreamBuilder_setChannelMask"] = (void *)+[](AAudioStreamBuilder *_Nonnull, uint32_t) {};
+    syms["AAudioStream_getDeviceId"] = (void *)+[](FakeAudioStream *_Nonnull) -> int32_t {
+        return 0;
+    };
     syms["AAudioStream_getFormat"] = (void *)+[](FakeAudioStream *_Nonnull stream) -> aaudio_format_t {
         return stream->format;
     };
